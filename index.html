@@ -48,7 +48,7 @@ button.sm{background:none;font-size:14px;padding:4px;opacity:.7;text-decoration:
 <canvas id="mm" width="120" height="120"></canvas>
 <div id="ov">
 <div id="pf" hidden><h2>اعمل ملفك الشخصي</h2><img id="pv" alt=""><label class="sec" style="cursor:pointer;border-radius:12px;padding:8px 18px;background:#2f3448">اختار صورة (اختياري)<input id="im" type="file" accept="image/*" hidden></label><input id="nm" type="text" maxlength="14" placeholder="اسمك"><small>اختار لونك</small><div id="cl"></div><div id="qb2"></div><button id="pb">ادخل</button></div>
-<div id="mn" hidden><h1 id="t">Paper Wars</h1><p id="d"></p><small id="st" style="opacity:.6"></small><small style="opacity:.5">نسخة 17</small><small id="cn" style="opacity:.8"></small><canvas id="cur" width="64" height="64"></canvas><button id="cb" class="sec">🎭 الشخصيات</button><div id="qb"></div><button id="b">العب</button><button id="mv" class="sm" hidden>نقل بياناتي للتطبيق الجديد</button><button id="ed" class="sm">تعديل الملف الشخصي</button></div>
+<div id="mn" hidden><h1 id="t">Paper Wars</h1><p id="d"></p><small id="st" style="opacity:.6"></small><small style="opacity:.5">نسخة 18</small><small id="cn" style="opacity:.8"></small><canvas id="cur" width="64" height="64"></canvas><button id="cb" class="sec">🎭 الشخصيات</button><div id="qb"></div><button id="b">العب</button><button id="mv" class="sm" hidden>نقل بياناتي للتطبيق الجديد</button><button id="ed" class="sm">تعديل الملف الشخصي</button></div>
 <div id="cpg" hidden><h2>اختار شخصيتك</h2><canvas id="pvc" width="120" height="120"></canvas><div id="cr"></div><div id="sk"></div><button id="ok">تم</button></div>
 <div id="bar"></div>
 </div>
@@ -120,11 +120,13 @@ function csOf(f){
 }
 function setPeers(list){
   const now=performance.now();
+  const prevById={};for(const q of peers)prevById[q.id]=q;
   peers=list.filter(p=>p&&okid(p.id)&&p.id!==me.id&&num(p.x)&&num(p.y)).map(p=>{
     skinOf[p.id]=(p.k|0)%SK.length;
     if(typeof p.c==='string'&&/^#[0-9a-fA-F]{6}$/.test(p.c))colorOf[p.id]=p.c;
     const pts=Array.isArray(p.pts)?p.pts.slice(0,320):[];
-    return {id:p.id,n:typeof p.n==='string'?p.n.slice(0,14):'',x:p.x,y:p.y,r:num(p.r)?p.r:0,a:!!p.a,pts,cs:p.a?csOf([...pts,p.x,p.y]):new Set(),t:now};
+    const pv=prevById[p.id],moved=(!pv||pv.x!==p.x||pv.y!==p.y)?now:pv.moved;
+    return {id:p.id,moved,n:typeof p.n==='string'?p.n.slice(0,14):'',x:p.x,y:p.y,r:num(p.r)?p.r:0,a:!!p.a,pts,cs:p.a?csOf([...pts,p.x,p.y]):new Set(),t:now};
   });
 }
 function preset(n){
@@ -139,12 +141,11 @@ function spawn(){
   const c=[];for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++)if(Math.hypot(i,j)<=2.6&&inC(x+i,y+j))c.push(ci(x+i,y+j));
   for(const i of c)owner[i]=me.id;
   const PR=prof&&preset(prof.n);
-  if(PR){skin=PR.k;pick(skin)}
   skinOf[me.id]=skin;
   const used=new Set(peers.filter(p=>p.a).map(p=>colOf(p.id).toLowerCase()));
   let want=SK[skin][0];
-  if(PR)want=PR.c;
-  else if(prof&&/^#[0-9a-fA-F]{6}$/.test(prof.c||''))want=prof.c;
+  if(prof&&/^#[0-9a-fA-F]{6}$/.test(prof.c||''))want=prof.c;
+  else if(PR)want=PR.c;
   else if(used.has(want.toLowerCase()))want=PAL.find(c=>!used.has(c))||want;
   me.col=want;colorOf[me.id]=want;
   emit('claim',{id:me.id,c});
@@ -178,6 +179,17 @@ function win(){
   if(prof){prof.w++;saveProf()}
   sync();menu('win');
 }
+function forfeit(){
+  if(!me.alive)return;
+  me.alive=false;
+  const mc=[];for(let i=0;i<owner.length;i++)if(owner[i]===me.id){owner[i]='';mc.push(i)}
+  emit('dead',{id:me.id,c:mc});sync();menu('');
+}
+let hidT=null;
+document.addEventListener('visibilitychange',()=>{
+  clearTimeout(hidT);
+  if(document.hidden)hidT=setTimeout(()=>{if(document.hidden)forfeit()},5000);
+});
 function enter(cx,cy,px,py,ox,oy){
   const i=ci(cx,cy),dg=cx!==px&&cy!==py;
   for(const p of peers)if(p.a&&(p.cs.has(i)||(dg&&(p.cs.has(ci(cx,py))||p.cs.has(ci(px,cy))))))emit('kill',{t:p.id});
@@ -402,6 +414,7 @@ renderBar();menu('');
 document.getElementById('b').onclick=spawn;
 setInterval(()=>{
   let n=0;for(const o of owner)if(o===me.id)n++;
+  const tn=performance.now();for(const q of peers)if(q.a&&tn-q.moved>6000)q.a=false;
   const p=n/TOTAL*100;if(me.alive){lastPct=p;const ap=peers.filter(q=>q.a).length;maxOth=Math.max(maxOth,ap);if((maxOth>0&&ap===0)||p>=99.99)win()}
   document.getElementById('pct').textContent=p.toFixed(1)+'%';
   document.getElementById('onl').textContent=room?`🟢 ${peers.filter(q=>q.a).length+(me.alive?1:0)} لاعب`:'';
