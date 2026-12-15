@@ -64,7 +64,7 @@ button.sm{background:none;font-size:14px;padding:4px;opacity:.7;text-decoration:
 <div id="pop" hidden></div>
 <div id="ov">
 <div id="pf" hidden><h2>اعمل ملفك الشخصي</h2><img id="pv" alt=""><label class="sec" style="cursor:pointer;border-radius:12px;padding:8px 18px;background:#2f3448">اختار صورة (اختياري)<input id="im" type="file" accept="image/*" hidden></label><input id="nm" type="text" maxlength="14" placeholder="اسمك"><small>اختار لونك (اختياري)</small><div id="cl"></div><div id="qb2"></div><button id="pb">ادخل</button></div>
-<div id="mn" hidden><h1 id="t">Paper Wars</h1><p id="d"></p><small id="st" style="opacity:.6"></small><small style="opacity:.5">نسخة 28</small><small id="cn" style="opacity:.8"></small><canvas id="cur" width="64" height="64"></canvas><button id="cb" class="sec">🎭 الشخصيات</button><div id="qb"></div><small>لونك (↺ لون الشخصية)</small><div id="cl2"></div><button id="b">العب</button><button id="mv" class="sm" hidden>نقل بياناتي للتطبيق الجديد</button><button id="ed" class="sm">تعديل الملف الشخصي</button></div>
+<div id="mn" hidden><h1 id="t">Paper Wars</h1><p id="d"></p><small id="st" style="opacity:.6"></small><small style="opacity:.5">نسخة 30</small><small id="cn" style="opacity:.8"></small><canvas id="cur" width="64" height="64"></canvas><button id="cb" class="sec">🎭 الشخصيات</button><div id="qb"></div><small>لونك (↺ لون الشخصية)</small><div id="cl2"></div><button id="b">العب</button><button id="mv" class="sm" hidden>نقل بياناتي للتطبيق الجديد</button><button id="ed" class="sm">تعديل الملف الشخصي</button></div>
 <div id="cpg" hidden><h2>اختار شخصيتك</h2><canvas id="pvc" width="120" height="120"></canvas><div id="cr"></div><div id="sk"></div><button id="ok">تم</button></div>
 <div id="bar"></div>
 </div>
@@ -72,13 +72,13 @@ button.sm{background:none;font-size:14px;padding:4px;opacity:.7;text-decoration:
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {getDatabase,ref,set,update,remove,onValue,onChildAdded,onChildChanged,onChildRemoved,onDisconnect} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
 
-const N=60,R=N/2,cv=document.getElementById('cv'),g=cv.getContext('2d',{alpha:false});
+const N=60,R=N/2,cv=document.getElementById('cv'),g=cv.getContext('2d',{alpha:false,desynchronized:true});
 const DESC='اسحب بصباعك (أو الأسهم / WASD) عشان توجّه الشخصية. اطلع بره أرضك وارجع لها عشان تكبّر مساحتك. لو حد لمس خطك وإنت بره بتخسر!';
 const SK=[['#4f8cff',''],['#ff6bb5','cat'],['#43c06b','bear'],['#ffb02e','robot'],['#b05cff','horn'],['#ff6bb5','cheeks'],['#27c9d6','crown'],['#9a6b43','sq'],['#2b3445','glasses'],['#e8c500','sun'],['#7ed957','stripe'],['#ff7a3d','cat'],['#2a2a2a','skull'],['#4f8cff','lion']];
 const PAL=['#4f8cff','#ff6bb5','#2a2a2a','#43c06b','#ffb02e','#b05cff','#27c9d6','#ff5252','#e8c500','#7ed957','#ff7a3d','#9a6b43'];
 let pcol='';
-let W,H,dpr,dprCap=1.5,ema=.016,nfr=0;
-function rs(){dpr=Math.min(devicePixelRatio||1,dprCap);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr}
+let W,H,dpr,dprCap=1.5,PXMAX=1.6e6,ema=.016,nfr=0;
+function rs(){W=innerWidth;H=innerHeight;dpr=Math.max(.5,Math.min(devicePixelRatio||1,dprCap,Math.sqrt(PXMAX/(W*H))));cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
 addEventListener('resize',rs);rs();
 const hash=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))>>>0;return h};
 let skin=0;try{skin=(+localStorage.getItem('pw_skin')||0)%SK.length}catch(e){}
@@ -231,10 +231,10 @@ function enter(cx,cy,px,py,ox,oy){
   else{if(!me.tr.length)me.pts=[+ox.toFixed(1),+oy.toFixed(1)];if(me.tr[me.tr.length-1]!==i)me.tr.push(i)}
 }
 function step(dt){
-  const d=Math.atan2(Math.sin(me.ta-me.a),Math.cos(me.ta-me.a)),mx=7*dt;
+  const d=Math.atan2(Math.sin(me.ta-me.a),Math.cos(me.ta-me.a)),mx=12*dt;
   me.a+=Math.max(-mx,Math.min(mx,d));
   if(boost&&energy>0){energy=Math.max(0,energy-45*dt);if(energy<=0)boost=false}else energy=Math.min(100,energy+14*dt);
-  let rem=(boost?9.5:6)*dt;
+  let rem=(boost?12:7.5)*dt;
   while(rem>0&&me.alive){
     const s=Math.min(.2,rem);rem-=s;
     const ox=me.x,oy=me.y,px=Math.floor(ox),py=Math.floor(oy);
@@ -405,7 +405,7 @@ function draw(dt){
   });
   for(const p of peers){
     if(!p.a)continue;
-    const age=Math.min(.3,(now-p.t)/1000),tx=p.x+Math.cos(p.r)*6*age,ty=p.y+Math.sin(p.r)*6*age;
+    const age=Math.min(.3,(now-p.t)/1000),tx=p.x+Math.cos(p.r)*7.5*age,ty=p.y+Math.sin(p.r)*7.5*age;
     const d=disp[p.id]||(disp[p.id]={x:tx,y:ty});
     d.x+=(tx-d.x)*Math.min(1,dt*14);d.y+=(ty-d.y)*Math.min(1,dt*14);
     headFast(d.x,d.y,p.r,p.id,z);labels.push([d.x,d.y,p.n]);
@@ -416,7 +416,7 @@ function draw(dt){
   g.lineWidth=4;g.strokeStyle='#ff4d5e';g.beginPath();g.arc(R*z,R*z,R*z,0,7);g.stroke();
 }
 let last=performance.now();
-function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(me.alive)step(dt);draw(dt);ema=ema*.97+dt*.03;if(++nfr>120&&ema>.027&&dprCap>1){dprCap=1;rs();nfr=0}requestAnimationFrame(loop)}
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(me.alive)step(dt);draw(dt);ema=ema*.97+dt*.03;if(++nfr>120&&ema>.026&&PXMAX>6e5){PXMAX*=.72;rs();nfr=0}requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 
 const ov=document.getElementById('ov'),pf=document.getElementById('pf'),mn=document.getElementById('mn');
@@ -482,7 +482,7 @@ document.getElementById('b').onclick=spawn;
 setInterval(()=>{
   let n=0;for(const o of owner)if(o===me.id)n++;
   const tn=performance.now();for(const q of peers)if(q.a&&tn-q.moved>6000)q.a=false;
-  const p=n/TOTAL*100;if(me.alive){lastPct=p;const ap=peers.filter(q=>q.a).length;maxOth=Math.max(maxOth,ap);if((maxOth>0&&ap===0)||p>=99.99)win()}
+  const p=n/TOTAL*100;if(me.alive){lastPct=p;if(p>=99.99)win()}
   document.getElementById('pct').textContent=p.toFixed(1)+'%';
   document.getElementById('onl').textContent=room?`🟢 ${peers.filter(q=>q.a).length+(me.alive?1:0)} لاعب`:'';
 },300);
@@ -500,7 +500,7 @@ addEventListener('pointermove',e=>{
   const vx=e.clientX-po[0],vy=e.clientY-po[1],m=Math.hypot(vx,vy);
   if(m<10)return;
   me.ta=Math.atan2(vy,vx);
-  if(m>70){po[0]+=vx/m*(m-70);po[1]+=vy/m*(m-70)}
+  if(m>45){po[0]+=vx/m*(m-45);po[1]+=vy/m*(m-45)}
 });
 const up=e=>{if(po&&e.pointerId===po[2])po=null};addEventListener('pointerup',up);addEventListener('pointercancel',up);
 
