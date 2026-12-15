@@ -41,15 +41,30 @@ button.sm{background:none;font-size:14px;padding:4px;opacity:.7;text-decoration:
 #qb,#qb2{display:flex;gap:12px}#qb div,#qb2 div{width:78px;height:78px;border-radius:20px;display:flex;align-items:center;justify-content:center;border:3px solid transparent;cursor:pointer}#qb div.on,#qb2 div.on{border-color:#fff;transform:scale(1.1)}#qb canvas,#qb2 canvas{pointer-events:none}
 #cl[hidden]{display:none}#cl,#cl2{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:260px}#cl i,#cl2 i{width:34px;height:34px;border-radius:50%;border:3px solid transparent;cursor:pointer;box-sizing:border-box}#cl i.on,#cl2 i.on{border-color:#fff;transform:scale(1.15)}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-inline-end:6px;background:#6b7280}.dot.on{background:#3ddc84;box-shadow:0 0 6px #3ddc84}.dot.away{background:#ffb02e}
+#spb{position:fixed;left:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);width:76px;height:76px;border-radius:50%;padding:0;z-index:8;background:conic-gradient(#ffd23f calc(var(--e,100)*1%),#2b2f40 0);border:3px solid #fff;touch-action:none}
+#spb::after{content:'⚡';position:absolute;inset:7px;border-radius:50%;background:#14161f;display:flex;align-items:center;justify-content:center;font-size:30px}
+#chb{position:fixed;left:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 104px);width:52px;height:52px;border-radius:50%;padding:0;font-size:24px;z-index:8;background:#2f3448}
+#chp{position:fixed;left:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 166px);width:min(320px,calc(100% - 28px));background:rgba(15,17,26,.93);border-radius:14px;padding:8px;z-index:9;display:flex;flex-direction:column;gap:6px;direction:rtl}
+#chp[hidden]{display:none}
+#chl{max-height:150px;overflow-y:auto;font-size:14px;line-height:1.5;display:flex;flex-direction:column;gap:2px}
+#chi{display:flex;gap:6px}
+#chx{flex:1;width:auto;min-width:0;font-size:15px;padding:6px 10px;border-radius:10px}
+#chi button{font-size:15px;padding:6px 14px;border-radius:10px}
+#pop{position:fixed;left:76px;bottom:calc(env(safe-area-inset-bottom,0px) + 110px);max-width:60%;background:rgba(15,17,26,.88);padding:6px 12px;border-radius:12px;font-size:14px;z-index:8;pointer-events:none}
+#pop[hidden]{display:none}
 </style>
 </head>
 <body>
 <canvas id="cv"></canvas>
 <div id="hud"><span id="pct">0%</span><span id="onl"></span></div>
 <canvas id="mm" width="120" height="120"></canvas>
+<button id="spb" hidden></button>
+<button id="chb">💬</button>
+<div id="chp" hidden><div id="chl"></div><div id="chi"><input id="chx" type="text" maxlength="120" placeholder="اكتب رسالة..."><button id="chs">إرسال</button></div></div>
+<div id="pop" hidden></div>
 <div id="ov">
 <div id="pf" hidden><h2>اعمل ملفك الشخصي</h2><img id="pv" alt=""><label class="sec" style="cursor:pointer;border-radius:12px;padding:8px 18px;background:#2f3448">اختار صورة (اختياري)<input id="im" type="file" accept="image/*" hidden></label><input id="nm" type="text" maxlength="14" placeholder="اسمك"><small>اختار لونك (اختياري)</small><div id="cl"></div><div id="qb2"></div><button id="pb">ادخل</button></div>
-<div id="mn" hidden><h1 id="t">Paper Wars</h1><p id="d"></p><small id="st" style="opacity:.6"></small><small style="opacity:.5">نسخة 27</small><small id="cn" style="opacity:.8"></small><canvas id="cur" width="64" height="64"></canvas><button id="cb" class="sec">🎭 الشخصيات</button><div id="qb"></div><small>لونك (↺ لون الشخصية)</small><div id="cl2"></div><button id="b">العب</button><button id="mv" class="sm" hidden>نقل بياناتي للتطبيق الجديد</button><button id="ed" class="sm">تعديل الملف الشخصي</button></div>
+<div id="mn" hidden><h1 id="t">Paper Wars</h1><p id="d"></p><small id="st" style="opacity:.6"></small><small style="opacity:.5">نسخة 28</small><small id="cn" style="opacity:.8"></small><canvas id="cur" width="64" height="64"></canvas><button id="cb" class="sec">🎭 الشخصيات</button><div id="qb"></div><small>لونك (↺ لون الشخصية)</small><div id="cl2"></div><button id="b">العب</button><button id="mv" class="sm" hidden>نقل بياناتي للتطبيق الجديد</button><button id="ed" class="sm">تعديل الملف الشخصي</button></div>
 <div id="cpg" hidden><h2>اختار شخصيتك</h2><canvas id="pvc" width="120" height="120"></canvas><div id="cr"></div><div id="sk"></div><button id="ok">تم</button></div>
 <div id="bar"></div>
 </div>
@@ -139,8 +154,13 @@ function setPeers(list){
     if(typeof p.c==='string'&&/^#[0-9a-fA-F]{6}$/.test(p.c))colorOf[p.id]=p.c;
     const pts=Array.isArray(p.pts)?p.pts.slice(0,320):[];
     const pv=prevById[p.id],moved=(!pv||pv.x!==p.x||pv.y!==p.y)?now:pv.moved;
-    return {id:p.id,pid:typeof p.pid==='string'?p.pid:'',h:!!p.h,moved,n:typeof p.n==='string'?p.n.slice(0,14):'',x:p.x,y:p.y,r:num(p.r)?p.r:0,a:!!p.a,pts,cs:p.a?csOf([...pts,p.x,p.y]):new Set(),t:now};
+    return {id:p.id,oc:typeof p.oc==='string'?p.oc.slice(0,24):'',msg:typeof p.m==='string'?p.m.slice(0,120):'',mt:+p.mt||0,pid:typeof p.pid==='string'?p.pid:'',h:!!p.h,moved,n:typeof p.n==='string'?p.n.slice(0,14):'',x:p.x,y:p.y,r:num(p.r)?p.r:0,a:!!p.a,pts,cs:p.a?csOf([...pts,p.x,p.y]):new Set(),t:now};
   });
+  for(const q of peers){
+    if(q.oc)collected.add(q.oc);
+    if(chatSeen[q.id]===undefined)chatSeen[q.id]=q.mt;
+    else if(q.mt>chatSeen[q.id]){chatSeen[q.id]=q.mt;if(q.msg)addMsg(q.n||'لاعب',q.msg,false)}
+  }
   const sg=peers.map(q=>q.pid+(q.h?'a':'o')).sort().join();
   if(sg!==lastSg){lastSg=sg;renderBar()}
 }
@@ -213,7 +233,8 @@ function enter(cx,cy,px,py,ox,oy){
 function step(dt){
   const d=Math.atan2(Math.sin(me.ta-me.a),Math.cos(me.ta-me.a)),mx=7*dt;
   me.a+=Math.max(-mx,Math.min(mx,d));
-  let rem=6*dt;
+  if(boost&&energy>0){energy=Math.max(0,energy-45*dt);if(energy<=0)boost=false}else energy=Math.min(100,energy+14*dt);
+  let rem=(boost?9.5:6)*dt;
   while(rem>0&&me.alive){
     const s=Math.min(.2,rem);rem-=s;
     const ox=me.x,oy=me.y,px=Math.floor(ox),py=Math.floor(oy);
@@ -226,6 +247,7 @@ function step(dt){
     }
     const cx=Math.floor(me.x),cy=Math.floor(me.y);
     if(cx!==px||cy!==py)enter(cx,cy,px,py,ox,oy);
+    if(me.alive)for(const o of curOrbs())if(!collected.has(o.id)&&Math.hypot(me.x-o.x,me.y-o.y)<1.1)collectOrb(o);
     if(me.tr.length){
       const n=me.pts.length;
       if(Math.hypot(me.x-me.pts[n-2],me.y-me.pts[n-1])>=.5){me.pts.push(+me.x.toFixed(1),+me.y.toFixed(1));if(me.pts.length>900)me.pts.splice(0,2)}
@@ -238,7 +260,7 @@ function sync(){
   const tn=performance.now();
   if(!me.alive&&lastA===false&&tn-lastSent<2500)return;
   lastSent=tn;lastA=me.alive;
-  room.presence({id:me.id,pid:prof?prof.pid:'',h:document.hidden,c:me.col,n:prof?prof.n:'',k:skin,x:+me.x.toFixed(2),y:+me.y.toFixed(2),r:+me.a.toFixed(2),a:me.alive,pts:me.pts.slice(-160)}).catch(()=>{});
+  room.presence({id:me.id,oc:me.oc||'',m:me.msg||'',mt:me.msgT||0,pid:prof?prof.pid:'',h:document.hidden,c:me.col,n:prof?prof.n:'',k:skin,x:+me.x.toFixed(2),y:+me.y.toFixed(2),r:+me.a.toFixed(2),a:me.alive,pts:me.pts.slice(-160)}).catch(()=>{});
 }
 function head(g,x,y,a,k,z,sc=1,col){
   const c=col||SK[k][0],e=SK[k][1],T=Math.PI*2;
@@ -289,6 +311,7 @@ function mini(){
   if(LC)m.drawImage(LC,0,0,120,120);
   const dot=(x,y,id,r)=>{m.beginPath();m.arc(x*k,y*k,r,0,7);m.fillStyle=colOf(id);m.fill();m.lineWidth=1.5;m.strokeStyle='#fff';m.stroke()};
   for(const p of peers)if(p.a)dot(p.x,p.y,p.id,3);
+  for(const o of curOrbs())if(!collected.has(o.id)){m.beginPath();m.arc(o.x*k,o.y*k,2.5,0,7);m.fillStyle='#ffd23f';m.fill()}
   if(me.alive)dot(me.x,me.y,me.id,4.5);
 }
 let spZ=0,spP=null;
@@ -357,6 +380,7 @@ function headFast(x,y,a,id,z){
   g.save();g.translate(x*z,y*z);g.rotate(a);g.scale(s,s);g.drawImage(c,-64,-64);g.restore();
 }
 function draw(dt){
+  spb.hidden=!me.alive;spb.style.setProperty('--e',energy.toFixed(0));
   if(me.alive!==mmOn){mmOn=me.alive;document.getElementById('mm').style.display=mmOn?'block':'none'}
   if(mmOn&&++fr%6===0)mini();
   const labels=[];
@@ -372,6 +396,13 @@ function draw(dt){
   const now=performance.now();
   for(const p of peers)if(p.a)trail(p.pts,p.x,p.y,p.id,z);
   if(me.alive)trail(me.tr.length?me.pts:[],me.x,me.y,me.id,z);
+  curOrbs().forEach((o,i)=>{
+    if(collected.has(o.id))return;
+    const kk=1+.15*Math.sin(now/180+i*1.7);
+    g.beginPath();g.arc(o.x*z,o.y*z,.62*z*kk,0,7);g.fillStyle='rgba(255,210,63,.35)';g.fill();
+    g.beginPath();g.arc(o.x*z,o.y*z,.38*z*kk,0,7);g.fillStyle='#ffd23f';g.fill();g.lineWidth=2;g.strokeStyle='#fff';g.stroke();
+    g.beginPath();g.arc(o.x*z-.1*z,o.y*z-.12*z,.1*z,0,7);g.fillStyle='rgba(255,255,255,.85)';g.fill();
+  });
   for(const p of peers){
     if(!p.a)continue;
     const age=Math.min(.3,(now-p.t)/1000),tx=p.x+Math.cos(p.r)*6*age,ty=p.y+Math.sin(p.r)*6*age;
@@ -458,19 +489,20 @@ setInterval(()=>{
 
 addEventListener('keydown',e=>{
   if(e.target&&/^(INPUT|TEXTAREA)$/.test(e.target.tagName))return;
+  if(e.key===' '){boost=me.alive&&energy>5;e.preventDefault();return}
   const m={ArrowUp:-1.5708,w:-1.5708,ArrowDown:1.5708,s:1.5708,ArrowLeft:3.1416,a:3.1416,ArrowRight:0,d:0}[e.key];
   if(m!==undefined){me.ta=m;e.preventDefault()}
 });
 let po=null;
-addEventListener('pointerdown',e=>{if(e.target.closest('#ov'))return;po=[e.clientX,e.clientY]});
+addEventListener('pointerdown',e=>{if(e.target.closest('#ov,#spb,#chb,#chp,#pop'))return;if(!po)po=[e.clientX,e.clientY,e.pointerId]});
 addEventListener('pointermove',e=>{
-  if(!po)return;
+  if(!po||e.pointerId!==po[2])return;
   const vx=e.clientX-po[0],vy=e.clientY-po[1],m=Math.hypot(vx,vy);
   if(m<10)return;
   me.ta=Math.atan2(vy,vx);
   if(m>70){po[0]+=vx/m*(m-70);po[1]+=vy/m*(m-70)}
 });
-const up=()=>{po=null};addEventListener('pointerup',up);addEventListener('pointercancel',up);
+const up=e=>{if(po&&e.pointerId===po[2])po=null};addEventListener('pointerup',up);addEventListener('pointercancel',up);
 
 const NEWAPP='https://mohamedomda20000-commits.github.io/kkkkk/';
 (function(){
@@ -504,6 +536,66 @@ const NEWAPP='https://mohamedomda20000-commits.github.io/kkkkk/';
     history.replaceState(null,'',location.pathname+location.search);
   }
 })();
+
+/* ---- chat, boost, orbs ---- */
+let tOff=0;
+const nowMs=()=>Date.now()+tOff;
+const chatSeen={};let msgs=[],popT=null,boost=false,energy=100;
+const chl=document.getElementById('chl'),chp=document.getElementById('chp'),chx=document.getElementById('chx'),pop=document.getElementById('pop'),spb=document.getElementById('spb');
+function showPop(t,ms){pop.textContent=t;pop.hidden=false;clearTimeout(popT);popT=setTimeout(()=>{pop.hidden=true},ms||3500)}
+function renderChat(){
+  chl.textContent='';
+  msgs.forEach(([n,t])=>{const d=document.createElement('div');const b=document.createElement('b');b.textContent=n+': ';d.append(b,t);chl.appendChild(d)});
+  chl.scrollTop=chl.scrollHeight;
+}
+function addMsg(n,t,mine){
+  msgs.push([n,t]);if(msgs.length>40)msgs.shift();renderChat();
+  if(!mine&&chp.hidden)showPop(n+': '+t);
+}
+function sendMsg(){
+  const t=chx.value.trim().slice(0,120);if(!t)return;
+  chx.value='';me.msg=t;me.msgT=Date.now();
+  addMsg(prof?prof.n:'أنا',t,true);
+  lastSent=0;sync();
+}
+document.getElementById('chb').onclick=()=>{chp.hidden=!chp.hidden;if(!chp.hidden){renderChat();pop.hidden=true}};
+document.getElementById('chs').onclick=sendMsg;
+chx.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();sendMsg()}});
+spb.addEventListener('pointerdown',e=>{e.preventDefault();boost=me.alive&&energy>5;try{spb.setPointerCapture(e.pointerId)}catch(x){}});
+['pointerup','pointercancel','lostpointercapture'].forEach(ev=>spb.addEventListener(ev,()=>{boost=false}));
+addEventListener('keyup',e=>{if(e.key===' ')boost=false});
+const collected=new Set();
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+let orbW=-1,orbs=[];
+function curOrbs(){
+  const w=Math.floor(nowMs()/25000);
+  if(w!==orbW){
+    orbW=w;orbs=[];const r=rng(w*7919+13);
+    for(let i=0;i<6;i++){const a=r()*6.2832,d=Math.sqrt(r())*(R-5);orbs.push({id:w+':'+i,x:R+Math.cos(a)*d,y:R+Math.sin(a)*d})}
+  }
+  return orbs;
+}
+function grow(){
+  const add=[];
+  for(let ring=0;ring<2;ring++){
+    const cur=[];for(let i=0;i<owner.length;i++)if(owner[i]===me.id)cur.push(i);
+    const s=new Set();
+    for(const i of cur){
+      const x=i%N,y=(i/N)|0;
+      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+        const a=x+dx,b=y+dy;if(a<0||b<0||a>=N||b>=N||!inC(a,b))continue;
+        const j=ci(a,b);if(!owner[j])s.add(j);
+      }
+    }
+    for(const j of s){owner[j]=me.id;add.push(j)}
+  }
+  if(add.length)emit('claim',{id:me.id,c:add});
+  showPop('+'+add.length+' مساحة 🟡',2500);
+}
+function collectOrb(o){
+  collected.add(o.id);me.oc=o.id;grow();lastSent=0;sync();
+}
+
 const firebaseConfig={
   apiKey:"AIzaSyBhPD8LeFe6U57s3__gfOAYYaAwMVwcLIE",
   authDomain:"nnnn-8770b.firebaseapp.com",
@@ -523,6 +615,7 @@ const chunked=u=>{
     setTimeout(()=>update(ref(db,'g'),part).catch(()=>{}),(i/250)*30);
   }
 };
+onValue(ref(db,'.info/serverTimeOffset'),s=>{tOff=s.val()||0});
 const seenAt={};let known=new Set();
 const clearOwner=id=>{const u={};owner.forEach((o,i)=>{if(o===id)u[i]=null});if(Object.keys(u).length)update(ref(db,'g'),u).catch(()=>{})};
 room={
