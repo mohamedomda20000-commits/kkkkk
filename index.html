@@ -44,7 +44,7 @@ button.sm{background:none;font-size:14px;padding:4px;opacity:.7;text-decoration:
 #spb{position:fixed;left:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);width:76px;height:76px;border-radius:50%;padding:0;z-index:8;background:conic-gradient(#ffd23f calc(var(--e,100)*1%),#2b2f40 0);border:3px solid #fff;touch-action:none}
 #spb::after{content:'⚡';position:absolute;inset:7px;border-radius:50%;background:#14161f;display:flex;align-items:center;justify-content:center;font-size:30px}
 #chb{position:fixed;left:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 104px);width:52px;height:52px;border-radius:50%;padding:0;font-size:24px;z-index:8;background:#2f3448}
-#chp{position:fixed;left:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 166px);width:min(320px,calc(100% - 28px));background:rgba(15,17,26,.93);border-radius:14px;padding:8px;z-index:9;display:flex;flex-direction:column;gap:6px;direction:rtl}
+#chp{position:fixed;left:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 228px);width:min(320px,calc(100% - 28px));background:rgba(15,17,26,.93);border-radius:14px;padding:8px;z-index:9;display:flex;flex-direction:column;gap:6px;direction:rtl}
 #chp[hidden]{display:none}
 #chl{max-height:150px;overflow-y:auto;font-size:14px;line-height:1.5;display:flex;flex-direction:column;gap:2px}
 #chi{display:flex;gap:6px}
@@ -52,6 +52,10 @@ button.sm{background:none;font-size:14px;padding:4px;opacity:.7;text-decoration:
 #chi button{font-size:15px;padding:6px 14px;border-radius:10px}
 #pop{position:fixed;left:76px;bottom:calc(env(safe-area-inset-bottom,0px) + 110px);max-width:60%;background:rgba(15,17,26,.88);padding:6px 12px;border-radius:12px;font-size:14px;z-index:8;pointer-events:none}
 #pop[hidden]{display:none}
+#emb{position:fixed;left:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 166px);width:52px;height:52px;border-radius:50%;padding:0;font-size:24px;z-index:8;background:#2f3448}
+#emp{position:fixed;left:76px;bottom:calc(env(safe-area-inset-bottom,0px) + 160px);display:flex;flex-wrap:wrap;gap:6px;max-width:min(240px,calc(100% - 90px));background:rgba(15,17,26,.93);border-radius:14px;padding:8px;z-index:9}
+#emp[hidden]{display:none}
+#emp button{font-size:26px;padding:4px 8px;border-radius:10px;background:#2f3448}
 </style>
 </head>
 <body>
@@ -59,12 +63,14 @@ button.sm{background:none;font-size:14px;padding:4px;opacity:.7;text-decoration:
 <div id="hud"><span id="pct">0%</span><span id="onl"></span></div>
 <canvas id="mm" width="120" height="120"></canvas>
 <button id="spb" hidden></button>
+<button id="emb" hidden>😀</button>
+<div id="emp" hidden></div>
 <button id="chb">💬</button>
 <div id="chp" hidden><div id="chl"></div><div id="chi"><input id="chx" type="text" maxlength="120" placeholder="اكتب رسالة..."><button id="chs">إرسال</button></div></div>
 <div id="pop" hidden></div>
 <div id="ov">
 <div id="pf" hidden><h2>اعمل ملفك الشخصي</h2><img id="pv" alt=""><label class="sec" style="cursor:pointer;border-radius:12px;padding:8px 18px;background:#2f3448">اختار صورة (اختياري)<input id="im" type="file" accept="image/*" hidden></label><input id="nm" type="text" maxlength="14" placeholder="اسمك"><small>اختار لونك (اختياري)</small><div id="cl"></div><div id="qb2"></div><button id="pb">ادخل</button></div>
-<div id="mn" hidden><h1 id="t">Paper Wars</h1><p id="d"></p><small id="st" style="opacity:.6"></small><small style="opacity:.5">نسخة 30</small><small id="cn" style="opacity:.8"></small><canvas id="cur" width="64" height="64"></canvas><button id="cb" class="sec">🎭 الشخصيات</button><div id="qb"></div><small>لونك (↺ لون الشخصية)</small><div id="cl2"></div><button id="b">العب</button><button id="mv" class="sm" hidden>نقل بياناتي للتطبيق الجديد</button><button id="ed" class="sm">تعديل الملف الشخصي</button></div>
+<div id="mn" hidden><h1 id="t">Paper Wars</h1><p id="d"></p><small id="st" style="opacity:.6"></small><small style="opacity:.5">نسخة 32</small><small id="cn" style="opacity:.8"></small><canvas id="cur" width="64" height="64"></canvas><button id="cb" class="sec">🎭 الشخصيات</button><div id="qb"></div><small>لونك (↺ لون الشخصية)</small><div id="cl2"></div><button id="b">العب</button><button id="mv" class="sm" hidden>نقل بياناتي للتطبيق الجديد</button><button id="ed" class="sm">تعديل الملف الشخصي</button></div>
 <div id="cpg" hidden><h2>اختار شخصيتك</h2><canvas id="pvc" width="120" height="120"></canvas><div id="cr"></div><div id="sk"></div><button id="ok">تم</button></div>
 <div id="bar"></div>
 </div>
@@ -154,10 +160,12 @@ function setPeers(list){
     if(typeof p.c==='string'&&/^#[0-9a-fA-F]{6}$/.test(p.c))colorOf[p.id]=p.c;
     const pts=Array.isArray(p.pts)?p.pts.slice(0,320):[];
     const pv=prevById[p.id],moved=(!pv||pv.x!==p.x||pv.y!==p.y)?now:pv.moved;
-    return {id:p.id,oc:typeof p.oc==='string'?p.oc.slice(0,24):'',msg:typeof p.m==='string'?p.m.slice(0,120):'',mt:+p.mt||0,pid:typeof p.pid==='string'?p.pid:'',h:!!p.h,moved,n:typeof p.n==='string'?p.n.slice(0,14):'',x:p.x,y:p.y,r:num(p.r)?p.r:0,a:!!p.a,pts,cs:p.a?csOf([...pts,p.x,p.y]):new Set(),t:now};
+    return {id:p.id,em:typeof p.em==='string'?p.em.slice(0,4):'',et:+p.et||0,oc:typeof p.oc==='string'?p.oc.slice(0,24):'',msg:typeof p.m==='string'?p.m.slice(0,120):'',mt:+p.mt||0,pid:typeof p.pid==='string'?p.pid:'',h:!!p.h,moved,n:typeof p.n==='string'?p.n.slice(0,14):'',x:p.x,y:p.y,r:num(p.r)?p.r:0,a:!!p.a,pts,cs:p.a?csOf([...pts,p.x,p.y]):new Set(),t:now};
   });
   for(const q of peers){
     if(q.oc)collected.add(q.oc);
+    if(emSeen[q.id]===undefined)emSeen[q.id]=q.et;
+    else if(q.et>emSeen[q.id]){emSeen[q.id]=q.et;if(q.em)reacts[q.id]={e:q.em,until:performance.now()+3000}}
     if(chatSeen[q.id]===undefined)chatSeen[q.id]=q.mt;
     else if(q.mt>chatSeen[q.id]){chatSeen[q.id]=q.mt;if(q.msg)addMsg(q.n||'لاعب',q.msg,false)}
   }
@@ -260,7 +268,7 @@ function sync(){
   const tn=performance.now();
   if(!me.alive&&lastA===false&&tn-lastSent<2500)return;
   lastSent=tn;lastA=me.alive;
-  room.presence({id:me.id,oc:me.oc||'',m:me.msg||'',mt:me.msgT||0,pid:prof?prof.pid:'',h:document.hidden,c:me.col,n:prof?prof.n:'',k:skin,x:+me.x.toFixed(2),y:+me.y.toFixed(2),r:+me.a.toFixed(2),a:me.alive,pts:me.pts.slice(-160)}).catch(()=>{});
+  room.presence({id:me.id,em:me.em||'',et:me.emT||0,oc:me.oc||'',m:me.msg||'',mt:me.msgT||0,pid:prof?prof.pid:'',h:document.hidden,c:me.col,n:prof?prof.n:'',k:skin,x:+me.x.toFixed(2),y:+me.y.toFixed(2),r:+me.a.toFixed(2),a:me.alive,pts:me.pts.slice(-160)}).catch(()=>{});
 }
 function head(g,x,y,a,k,z,sc=1,col){
   const c=col||SK[k][0],e=SK[k][1],T=Math.PI*2;
@@ -380,7 +388,7 @@ function headFast(x,y,a,id,z){
   g.save();g.translate(x*z,y*z);g.rotate(a);g.scale(s,s);g.drawImage(c,-64,-64);g.restore();
 }
 function draw(dt){
-  spb.hidden=!me.alive;spb.style.setProperty('--e',energy.toFixed(0));
+  spb.hidden=!me.alive;emb.hidden=!me.alive;if(!me.alive)emp.hidden=true;spb.style.setProperty('--e',energy.toFixed(0));
   if(me.alive!==mmOn){mmOn=me.alive;document.getElementById('mm').style.display=mmOn?'block':'none'}
   if(mmOn&&++fr%6===0)mini();
   const labels=[];
@@ -408,11 +416,16 @@ function draw(dt){
     const age=Math.min(.3,(now-p.t)/1000),tx=p.x+Math.cos(p.r)*7.5*age,ty=p.y+Math.sin(p.r)*7.5*age;
     const d=disp[p.id]||(disp[p.id]={x:tx,y:ty});
     d.x+=(tx-d.x)*Math.min(1,dt*14);d.y+=(ty-d.y)*Math.min(1,dt*14);
-    headFast(d.x,d.y,p.r,p.id,z);labels.push([d.x,d.y,p.n]);
+    headFast(d.x,d.y,p.r,p.id,z);labels.push([d.x,d.y,p.n,p.id]);
   }
-  if(me.alive){headFast(me.x,me.y,me.a,me.id,z);labels.push([me.x,me.y,prof?prof.n:''])}
+  if(me.alive){headFast(me.x,me.y,me.a,me.id,z);labels.push([me.x,me.y,prof?prof.n:'',me.id])}
   g.font=`700 ${Math.round(z*.62)}px system-ui,sans-serif`;g.textAlign='center';g.lineWidth=3;g.lineJoin='round';
   for(const [x,y,t] of labels)if(t){g.strokeStyle='#fff';g.strokeText(t,x*z,y*z-z*1.05);g.fillStyle='#222';g.fillText(t,x*z,y*z-z*1.05)}
+  g.font=`${Math.round(z*1.5)}px sans-serif`;g.textAlign='center';
+  for(const [x,y,t,id] of labels){
+    const r=reacts[id];
+    if(r&&now<r.until){const a=(r.until-now)/3000;g.globalAlpha=Math.min(1,a*3);g.fillText(r.e,x*z,y*z-z*1.9-(1-a)*z*.9);g.globalAlpha=1}
+  }
   g.lineWidth=4;g.strokeStyle='#ff4d5e';g.beginPath();g.arc(R*z,R*z,R*z,0,7);g.stroke();
 }
 let last=performance.now();
@@ -494,7 +507,7 @@ addEventListener('keydown',e=>{
   if(m!==undefined){me.ta=m;e.preventDefault()}
 });
 let po=null;
-addEventListener('pointerdown',e=>{if(e.target.closest('#ov,#spb,#chb,#chp,#pop'))return;if(!po)po=[e.clientX,e.clientY,e.pointerId]});
+addEventListener('pointerdown',e=>{if(e.target.closest('#ov,#spb,#chb,#chp,#pop,#emb,#emp'))return;if(!po)po=[e.clientX,e.clientY,e.pointerId]});
 addEventListener('pointermove',e=>{
   if(!po||e.pointerId!==po[2])return;
   const vx=e.clientX-po[0],vy=e.clientY-po[1],m=Math.hypot(vx,vy);
@@ -538,6 +551,12 @@ const NEWAPP='https://mohamedomda20000-commits.github.io/kkkkk/';
 })();
 
 /* ---- chat, boost, orbs ---- */
+const reacts={},emSeen={};
+const emb=document.getElementById('emb'),emp=document.getElementById('emp');
+['😂','😍','😎','😡','😭','👍','🔥','💀','☠️','🦁','🐱'].forEach(e=>{const b=document.createElement('button');b.textContent=e;b.onclick=()=>sendEm(e);emp.appendChild(b)});
+emb.onclick=()=>{emp.hidden=!emp.hidden};
+function sendEm(e){me.em=e;me.emT=Date.now();reacts[me.id]={e,until:performance.now()+3000};lastSent=0;sync();emp.hidden=true}
+
 let tOff=0;
 const nowMs=()=>Date.now()+tOff;
 const chatSeen={};let msgs=[],popT=null,boost=false,energy=100;
