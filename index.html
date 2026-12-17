@@ -71,7 +71,7 @@ button.sm{background:none;font-size:14px;padding:4px;opacity:.7;text-decoration:
 <div id="pop" hidden></div>
 <div id="ov">
 <div id="pf" hidden><h2>اعمل ملفك الشخصي</h2><img id="pv" alt=""><label class="sec" style="cursor:pointer;border-radius:12px;padding:8px 18px;background:#2f3448">اختار صورة (اختياري)<input id="im" type="file" accept="image/*" hidden></label><input id="nm" type="text" maxlength="14" placeholder="اسمك"><small>اختار لونك (اختياري)</small><div id="cl"></div><div id="qb2"></div><button id="pb">ادخل</button></div>
-<div id="mn" hidden><h1 id="t">Paper Wars</h1><p id="d"></p><small id="st" style="opacity:.6"></small><small style="opacity:.5">نسخة 34</small><small id="cn" style="opacity:.8"></small><canvas id="cur" width="64" height="64"></canvas><button id="cb" class="sec">🎭 الشخصيات</button><div id="qb"></div><small>لونك (↺ لون الشخصية)</small><div id="cl2"></div><button id="b">العب</button><button id="mv" class="sm" hidden>نقل بياناتي للتطبيق الجديد</button><button id="ed" class="sm">تعديل الملف الشخصي</button><button id="qq" class="sm"></button></div>
+<div id="mn" hidden><h1 id="t">Paper Wars</h1><p id="d"></p><small id="st" style="opacity:.6"></small><small style="opacity:.5">نسخة 36</small><small id="cn" style="opacity:.8"></small><canvas id="cur" width="64" height="64"></canvas><button id="cb" class="sec">🎭 الشخصيات</button><div id="qb"></div><small>لونك (↺ لون الشخصية)</small><div id="cl2"></div><button id="b">العب</button><button id="mv" class="sm" hidden>نقل بياناتي للتطبيق الجديد</button><button id="ed" class="sm">تعديل الملف الشخصي</button><button id="qq" class="sm"></button></div>
 <div id="cpg" hidden><h2>اختار شخصيتك</h2><canvas id="pvc" width="120" height="120"></canvas><div id="cr"></div><div id="sk"></div><button id="ok">تم</button></div>
 <div id="bar"></div>
 </div>
@@ -111,11 +111,11 @@ const okc=c=>Array.isArray(c)&&c.length<=N*N&&c.every(i=>Number.isInteger(i)&&i>
 const okid=s=>typeof s==='string'&&s.length>0&&s.length<=12;
 const sendProf=()=>{if(prof)emit('prof',prof)};
 function saveProf(){try{localStorage.setItem('pw_prof',JSON.stringify(prof))}catch(e){}profs.set(prof.pid,prof);renderBar();sendProf()}
-function gotProf(d){
+function gotProf(d,noR){
   if(!d||typeof d.pid!=='string'||d.pid.length>16||typeof d.n!=='string'||(prof&&d.pid===prof.pid))return;
   const i=typeof d.i==='string'&&d.i.startsWith('data:image/')&&d.i.length<12000?d.i:'';
   profs.set(d.pid,{pid:d.pid,n:d.n.slice(0,14),i,w:Math.max(0,Math.min(99999,d.w|0)),l:Math.max(0,Math.min(99999,d.l|0)),ls:Math.max(0,+d.ls||0)});
-  renderBar();
+  if(!noR)renderBar();
 }
 function pstat(pid){
   if(prof&&pid===prof.pid)return document.hidden?'away':'on';
@@ -133,9 +133,12 @@ function stxt(p,st){
     }catch(e){s=d.toLocaleString()}
     return 'آخر ظهور '+s;
   }
-  return 'غير نشط';
+  return 'آخر ظهور غير معروف';
 }
-function renderBar(){
+let lastBarSig='';
+function renderBar(force){
+  const sig=[...profs.values()].map(p=>p.pid+'|'+p.n+'|'+p.w+'|'+p.l+'|'+(p.ls||0)+'|'+(p.i?p.i.length:0)+'|'+pstat(p.pid)).join('~')+'#'+(prof?prof.pid:'');
+  if(!force&&sig===lastBarSig)return;lastBarSig=sig;
   const bar=document.getElementById('bar');bar.textContent='';const st=document.getElementById('st');if(st)st.textContent='الملفات: '+profs.size;
   [...profs.values()].sort((x,y)=>y.w-x.w).forEach(p=>{
     const d=document.createElement('div');d.className='pc'+(prof&&p.pid===prof.pid?' me':'');
@@ -209,14 +212,43 @@ function spawn(){
   ov.hidden=true;document.getElementById('hud').className='';
 }
 function capture(){
-  const c=[...me.tr];for(const i of me.tr)owner[i]=me.id;
+  const c=[...me.tr],victims=new Set();
+  for(const i of me.tr){const o=owner[i];if(o&&o!==me.id)victims.add(o);owner[i]=me.id}
   const seen=new Uint8Array(N*N),q=[];
   const push=i=>{if(!seen[i]&&owner[i]!==me.id){seen[i]=1;q.push(i)}};
   for(let k=0;k<N;k++){push(k);push((N-1)*N+k);push(k*N);push(k*N+N-1)}
   while(q.length){const i=q.pop(),x=i%N,y=(i/N)|0;if(x>0)push(i-1);if(x<N-1)push(i+1);if(y>0)push(i-N);if(y<N-1)push(i+N)}
-  for(let i=0;i<N*N;i++)if(!seen[i]&&owner[i]!==me.id&&inC(i%N,(i/N)|0)){owner[i]=me.id;c.push(i)}
+  for(let i=0;i<N*N;i++)if(!seen[i]&&owner[i]!==me.id&&inC(i%N,(i/N)|0)){const o=owner[i];if(o)victims.add(o);owner[i]=me.id;c.push(i)}
   me.tr=[];me.pts=[];emit('claim',{id:me.id,c});
+  splitLands(victims);
 }
+function splitLands(victims){
+  const clr=[];
+  for(const v of victims){
+    const cells=[];for(let i=0;i<owner.length;i++)if(owner[i]===v)cells.push(i);
+    if(!cells.length)continue;
+    const set=new Set(cells),comp=new Map(),sizes=[];let cn=0;
+    for(const s of cells){
+      if(comp.has(s))continue;
+      const st=[s];comp.set(s,cn);let sz=0;
+      while(st.length){
+        const i=st.pop();sz++;const x=i%N,y=(i/N)|0;
+        for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+          if(!dx&&!dy)continue;const a=x+dx,b=y+dy;if(a<0||b<0||a>=N||b>=N)continue;
+          const j=ci(a,b);if(set.has(j)&&!comp.has(j)){comp.set(j,cn);st.push(j)}
+        }
+      }
+      sizes.push(sz);cn++;
+    }
+    if(cn<2)continue;
+    let keep=0;const q=peers.find(p=>p.id===v&&p.a);
+    if(q){let best=1e9;for(const [i,c] of comp){const d=Math.hypot((i%N)+.5-q.x,((i/N)|0)+.5-q.y);if(d<best){best=d;keep=c}}}
+    else keep=sizes.indexOf(Math.max(...sizes));
+    for(const [i,c] of comp)if(c!==keep){owner[i]='';clr.push(i)}
+  }
+  if(clr.length)emit('clr',{c:clr});
+}
+
 function die(){
   if(!me.alive)return;
   me.alive=false;
@@ -656,12 +688,14 @@ const chunked=u=>{
   }
 };
 onValue(ref(db,'.info/serverTimeOffset'),s=>{tOff=s.val()||0});
+const pidOf={};
 const seenAt={};let known=new Set();
 const clearOwner=id=>{const u={};owner.forEach((o,i)=>{if(o===id)u[i]=null});if(Object.keys(u).length)update(ref(db,'g'),u).catch(()=>{})};
 room={
   emit:(t,d)=>{
     try{
       if(t==='claim'){const u={};for(const i of d.c)u[i]=d.id;chunked(u)}
+      else if(t==='clr'){const u={};for(const i of d.c||[])u[i]=null;chunked(u)}
       else if(t==='dead'){const u={};for(const i of d.c||[])u[i]=null;chunked(u)}
       else if(t==='kill')set(ref(db,'kills/'+d.t),Date.now());
       else if(t==='prof'){update(ref(db,'profiles/'+d.pid),d);armSeen()}
@@ -683,11 +717,11 @@ onValue(ref(db,'players'),s=>{
   const v=s.val()||{},list=[],ids=new Set(),now=Date.now();
   for(const k in v){
     const p=v[k];if(!p||k===me.id)continue;
-    ids.add(k);seenAt[k]=now;
+    ids.add(k);seenAt[k]=now;if(typeof p.pid==='string'&&p.pid)pidOf[k]=p.pid;
     list.push({...p,pts:typeof p.pts==='string'&&p.pts?p.pts.split(',').map(Number):[]});
   }
   setPeers(list);
-  for(const id of known)if(!ids.has(id))clearOwner(id);
+  for(const id of known)if(!ids.has(id)){clearOwner(id);const pd=pidOf[id];if(pd)update(ref(db,'profiles/'+pd),{ls:Date.now()+tOff}).catch(()=>{})}
   known=ids;
 });
 setInterval(()=>{
@@ -697,12 +731,10 @@ setInterval(()=>{
 },4000);
 onValue(ref(db,'kills/'+me.id),s=>{if(s.exists()){remove(s.ref);die()}});
 const pfr=ref(db,'profiles');
-onValue(pfr,s=>{const v=s.val()||{};for(const k of [...profs.keys()])if(!(k in v)&&!(prof&&k===prof.pid))profs.delete(k);for(const k in v)gotProf(v[k]);renderBar()});
+onValue(pfr,s=>{const v=s.val()||{};for(const k of [...profs.keys()])if(!(k in v)&&!(prof&&k===prof.pid))profs.delete(k);for(const k in v)gotProf(v[k],true);renderBar()});
 sendProf();
 setInterval(sync,140);
-const seenNow=()=>{if(prof)update(ref(db,'profiles/'+prof.pid),{ls:Date.now()+tOff}).catch(()=>{})};
-setInterval(()=>{if(!document.hidden)seenNow()},60000);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)seenNow()});
+
 </script>
 </body>
 </html>
