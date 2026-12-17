@@ -56,6 +56,7 @@ button.sm{background:none;font-size:14px;padding:4px;opacity:.7;text-decoration:
 #emp{position:fixed;left:76px;bottom:calc(env(safe-area-inset-bottom,0px) + 160px);display:flex;flex-wrap:wrap;gap:6px;max-width:min(240px,calc(100% - 90px));background:rgba(15,17,26,.93);border-radius:14px;padding:8px;z-index:9}
 #emp[hidden]{display:none}
 #emp button{font-size:26px;padding:4px 8px;border-radius:10px;background:#2f3448}
+#hud.menu #pct,#hud.menu #onl{display:none}
 </style>
 </head>
 <body>
@@ -70,7 +71,7 @@ button.sm{background:none;font-size:14px;padding:4px;opacity:.7;text-decoration:
 <div id="pop" hidden></div>
 <div id="ov">
 <div id="pf" hidden><h2>اعمل ملفك الشخصي</h2><img id="pv" alt=""><label class="sec" style="cursor:pointer;border-radius:12px;padding:8px 18px;background:#2f3448">اختار صورة (اختياري)<input id="im" type="file" accept="image/*" hidden></label><input id="nm" type="text" maxlength="14" placeholder="اسمك"><small>اختار لونك (اختياري)</small><div id="cl"></div><div id="qb2"></div><button id="pb">ادخل</button></div>
-<div id="mn" hidden><h1 id="t">Paper Wars</h1><p id="d"></p><small id="st" style="opacity:.6"></small><small style="opacity:.5">نسخة 33</small><small id="cn" style="opacity:.8"></small><canvas id="cur" width="64" height="64"></canvas><button id="cb" class="sec">🎭 الشخصيات</button><div id="qb"></div><small>لونك (↺ لون الشخصية)</small><div id="cl2"></div><button id="b">العب</button><button id="mv" class="sm" hidden>نقل بياناتي للتطبيق الجديد</button><button id="ed" class="sm">تعديل الملف الشخصي</button><button id="qq" class="sm"></button></div>
+<div id="mn" hidden><h1 id="t">Paper Wars</h1><p id="d"></p><small id="st" style="opacity:.6"></small><small style="opacity:.5">نسخة 34</small><small id="cn" style="opacity:.8"></small><canvas id="cur" width="64" height="64"></canvas><button id="cb" class="sec">🎭 الشخصيات</button><div id="qb"></div><small>لونك (↺ لون الشخصية)</small><div id="cl2"></div><button id="b">العب</button><button id="mv" class="sm" hidden>نقل بياناتي للتطبيق الجديد</button><button id="ed" class="sm">تعديل الملف الشخصي</button><button id="qq" class="sm"></button></div>
 <div id="cpg" hidden><h2>اختار شخصيتك</h2><canvas id="pvc" width="120" height="120"></canvas><div id="cr"></div><div id="sk"></div><button id="ok">تم</button></div>
 <div id="bar"></div>
 </div>
@@ -205,7 +206,7 @@ function spawn(){
   const a=Math.random()*6.28;
   Object.assign(me,{x:x+.5,y:y+.5,a,ta:a,tr:[],pts:[],alive:true});
   camX=me.x;camY=me.y;maxOth=0;
-  ov.hidden=true;document.getElementById('hud').style.display='flex';
+  ov.hidden=true;document.getElementById('hud').className='';
 }
 function capture(){
   const c=[...me.tr];for(const i of me.tr)owner[i]=me.id;
@@ -471,7 +472,7 @@ function menu(st){
   document.getElementById('t').textContent=st==='dead'?'خسرت!':st==='win'?'فزت! 🏆':'Paper Wars';
   document.getElementById('d').textContent=st==='dead'?`وصلت لـ ${lastPct.toFixed(1)}% من الخريطة. جرّب تاني!`:st==='win'?'خلصت على الكل أو احتليت الخريطة. برافو!':DESC;
   document.getElementById('b').textContent=st?'العب تاني':'العب';
-  editing=false;showMain();ov.hidden=false;document.getElementById('hud').style.display='none';
+  editing=false;showMain();ov.hidden=false;document.getElementById('hud').className='menu';
 }
 const CLS=[document.getElementById('cl'),document.getElementById('cl2')];
 function markCol(){CLS.forEach(CL=>[...CL.children].forEach(k=>k.className=(k.dataset.c===pcol)?'on':''))}
