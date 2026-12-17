@@ -60,7 +60,7 @@ button.sm{background:none;font-size:14px;padding:4px;opacity:.7;text-decoration:
 </head>
 <body>
 <canvas id="cv"></canvas>
-<div id="hud"><span id="pct">0%</span><span id="onl"></span></div>
+<div id="hud"><span id="pct">0%</span><span id="fps"></span><span id="onl"></span></div>
 <canvas id="mm" width="120" height="120"></canvas>
 <button id="spb" hidden></button>
 <button id="emb" hidden>😀</button>
@@ -70,15 +70,15 @@ button.sm{background:none;font-size:14px;padding:4px;opacity:.7;text-decoration:
 <div id="pop" hidden></div>
 <div id="ov">
 <div id="pf" hidden><h2>اعمل ملفك الشخصي</h2><img id="pv" alt=""><label class="sec" style="cursor:pointer;border-radius:12px;padding:8px 18px;background:#2f3448">اختار صورة (اختياري)<input id="im" type="file" accept="image/*" hidden></label><input id="nm" type="text" maxlength="14" placeholder="اسمك"><small>اختار لونك (اختياري)</small><div id="cl"></div><div id="qb2"></div><button id="pb">ادخل</button></div>
-<div id="mn" hidden><h1 id="t">Paper Wars</h1><p id="d"></p><small id="st" style="opacity:.6"></small><small style="opacity:.5">نسخة 32</small><small id="cn" style="opacity:.8"></small><canvas id="cur" width="64" height="64"></canvas><button id="cb" class="sec">🎭 الشخصيات</button><div id="qb"></div><small>لونك (↺ لون الشخصية)</small><div id="cl2"></div><button id="b">العب</button><button id="mv" class="sm" hidden>نقل بياناتي للتطبيق الجديد</button><button id="ed" class="sm">تعديل الملف الشخصي</button></div>
+<div id="mn" hidden><h1 id="t">Paper Wars</h1><p id="d"></p><small id="st" style="opacity:.6"></small><small style="opacity:.5">نسخة 33</small><small id="cn" style="opacity:.8"></small><canvas id="cur" width="64" height="64"></canvas><button id="cb" class="sec">🎭 الشخصيات</button><div id="qb"></div><small>لونك (↺ لون الشخصية)</small><div id="cl2"></div><button id="b">العب</button><button id="mv" class="sm" hidden>نقل بياناتي للتطبيق الجديد</button><button id="ed" class="sm">تعديل الملف الشخصي</button><button id="qq" class="sm"></button></div>
 <div id="cpg" hidden><h2>اختار شخصيتك</h2><canvas id="pvc" width="120" height="120"></canvas><div id="cr"></div><div id="sk"></div><button id="ok">تم</button></div>
 <div id="bar"></div>
 </div>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import {getDatabase,ref,set,update,remove,onValue,onChildAdded,onChildChanged,onChildRemoved,onDisconnect} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+import {getDatabase,ref,set,update,remove,onValue,onChildAdded,onChildChanged,onChildRemoved,onDisconnect,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
 
-const N=60,R=N/2,cv=document.getElementById('cv'),g=cv.getContext('2d',{alpha:false,desynchronized:true});
+const N=60,R=N/2,cv=document.getElementById('cv'),g=cv.getContext('2d',{alpha:false});
 const DESC='اسحب بصباعك (أو الأسهم / WASD) عشان توجّه الشخصية. اطلع بره أرضك وارجع لها عشان تكبّر مساحتك. لو حد لمس خطك وإنت بره بتخسر!';
 const SK=[['#4f8cff',''],['#ff6bb5','cat'],['#43c06b','bear'],['#ffb02e','robot'],['#b05cff','horn'],['#ff6bb5','cheeks'],['#27c9d6','crown'],['#9a6b43','sq'],['#2b3445','glasses'],['#e8c500','sun'],['#7ed957','stripe'],['#ff7a3d','cat'],['#2a2a2a','skull'],['#4f8cff','lion']];
 const PAL=['#4f8cff','#ff6bb5','#2a2a2a','#43c06b','#ffb02e','#b05cff','#27c9d6','#ff5252','#e8c500','#7ed957','#ff7a3d','#9a6b43'];
@@ -113,7 +113,7 @@ function saveProf(){try{localStorage.setItem('pw_prof',JSON.stringify(prof))}cat
 function gotProf(d){
   if(!d||typeof d.pid!=='string'||d.pid.length>16||typeof d.n!=='string'||(prof&&d.pid===prof.pid))return;
   const i=typeof d.i==='string'&&d.i.startsWith('data:image/')&&d.i.length<12000?d.i:'';
-  profs.set(d.pid,{pid:d.pid,n:d.n.slice(0,14),i,w:Math.max(0,Math.min(99999,d.w|0)),l:Math.max(0,Math.min(99999,d.l|0))});
+  profs.set(d.pid,{pid:d.pid,n:d.n.slice(0,14),i,w:Math.max(0,Math.min(99999,d.w|0)),l:Math.max(0,Math.min(99999,d.l|0)),ls:Math.max(0,+d.ls||0)});
   renderBar();
 }
 function pstat(pid){
@@ -121,7 +121,19 @@ function pstat(pid){
   const q=peers.find(z=>z.pid===pid);
   return q?(q.h?'away':'on'):'off';
 }
-const STX={on:'نشط الآن',away:'بعيد',off:'غير نشط'};
+function stxt(p,st){
+  if(st==='on')return 'نشط الآن';
+  if(st==='away')return 'بعيد';
+  if(p.ls){
+    const d=new Date(p.ls),t=new Date();let s;
+    try{
+      const same=d.toDateString()===t.toDateString();
+      s=(same?'اليوم ':d.toLocaleDateString('ar-EG',{day:'numeric',month:'short'})+' ')+d.toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'});
+    }catch(e){s=d.toLocaleString()}
+    return 'آخر ظهور '+s;
+  }
+  return 'غير نشط';
+}
 function renderBar(){
   const bar=document.getElementById('bar');bar.textContent='';const st=document.getElementById('st');if(st)st.textContent='الملفات: '+profs.size;
   [...profs.values()].sort((x,y)=>y.w-x.w).forEach(p=>{
@@ -131,7 +143,7 @@ function renderBar(){
     const t=document.createElement('div');
     const dot=document.createElement('span');dot.className='dot '+st;
     t.append(dot,p.n);
-    const sm=document.createElement('small');sm.textContent=`🏆 ${p.w} · ✖ ${p.l} · ${STX[st]}`;t.appendChild(sm);
+    const sm=document.createElement('small');sm.textContent=`🏆 ${p.w} · ✖ ${p.l} · ${stxt(p,st)}`;t.appendChild(sm);
     d.append(av,t);bar.appendChild(d);
   });
 
@@ -336,7 +348,7 @@ function skullPat(z){
   }
   return spP;
 }
-const idn={};let idc=0,LC=null,lsig=null,fr2=0;
+const idn={};let idc=0,LC=null,lsig=null,fr2=0,lastLR=0;
 function layerSig(){
   let h=0;
   for(let i=0;i<owner.length;i++){const o=owner[i];if(o){if(idn[o]===undefined)idn[o]=++idc;h=(h*31+idn[o]*(i+3))|0}}
@@ -399,7 +411,7 @@ function draw(dt){
   g.translate(W/2-camX*z,H/2-camY*z);
   if(!FC)buildFloor();
   g.drawImage(FC,0,0,N*z,N*z);
-  if(!LC||++fr2%3===0){const sg=layerSig();if(sg!==lsig){lsig=sg;renderLayer()}}
+  if(!LC||(++fr2%3===0&&performance.now()-lastLR>140)){const sg=layerSig();if(sg!==lsig){lsig=sg;renderLayer();lastLR=performance.now()}}
   g.drawImage(LC,0,0,N*z,N*z);
   const now=performance.now();
   for(const p of peers)if(p.a)trail(p.pts,p.x,p.y,p.id,z);
@@ -429,7 +441,8 @@ function draw(dt){
   g.lineWidth=4;g.strokeStyle='#ff4d5e';g.beginPath();g.arc(R*z,R*z,R*z,0,7);g.stroke();
 }
 let last=performance.now();
-function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(me.alive)step(dt);draw(dt);ema=ema*.97+dt*.03;if(++nfr>120&&ema>.026&&PXMAX>6e5){PXMAX*=.72;rs();nfr=0}requestAnimationFrame(loop)}
+let fc=0,ft=0;
+function loop(now){fc++;if(now-ft>1000){document.getElementById('fps').textContent=fc+' fps';fc=0;ft=now}const dt=Math.min(.05,(now-last)/1000);last=now;if(me.alive)step(dt);draw(dt);ema=ema*.97+dt*.03;if(++nfr>120&&ema>.026&&PXMAX>6e5){PXMAX*=.72;rs();nfr=0}requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 
 const ov=document.getElementById('ov'),pf=document.getElementById('pf'),mn=document.getElementById('mn');
@@ -551,6 +564,12 @@ const NEWAPP='https://mohamedomda20000-commits.github.io/kkkkk/';
 })();
 
 /* ---- chat, boost, orbs ---- */
+const QS=[['منخفضة',.55e6],['متوسطة',1.2e6],['عالية',2.6e6]];
+let qi=1;try{const raw=localStorage.getItem('pw_q'),v=+raw;if(raw!==null&&v>=0&&v<3)qi=v}catch(e){}
+const qq=document.getElementById('qq');
+function qtxt(){qq.textContent='⚙️ جودة الرسم: '+QS[qi][0]}
+qq.onclick=()=>{qi=(qi+1)%3;PXMAX=QS[qi][1];try{localStorage.setItem('pw_q',qi)}catch(e){}qtxt();rs()};
+PXMAX=QS[qi][1];qtxt();rs();
 const reacts={},emSeen={};
 const emb=document.getElementById('emb'),emp=document.getElementById('emp');
 ['😂','😍','😎','😡','😭','👍','🔥','💀','☠️','🦁','🐱'].forEach(e=>{const b=document.createElement('button');b.textContent=e;b.onclick=()=>sendEm(e);emp.appendChild(b)});
@@ -623,7 +642,8 @@ const firebaseConfig={
   appId:"1:965431465131:web:88ec04b497e1ca5bf613ee"
 };
 const db=getDatabase(initializeApp(firebaseConfig));
-onValue(ref(db,'.info/connected'),s=>{const el=document.getElementById('cn');if(el)el.textContent=s.val()?'🟢 متصل':'🔴 مش متصل'});
+const armSeen=()=>{if(!prof)return;try{onDisconnect(ref(db,'profiles/'+prof.pid+'/ls')).set(serverTimestamp())}catch(e){}};
+onValue(ref(db,'.info/connected'),s=>{const el=document.getElementById('cn');if(el)el.textContent=s.val()?'🟢 متصل':'🔴 مش متصل';if(s.val())armSeen()});
 const pr=ref(db,'players/'+me.id);
 onDisconnect(pr).remove();
 let tk=0;
@@ -643,7 +663,7 @@ room={
       if(t==='claim'){const u={};for(const i of d.c)u[i]=d.id;chunked(u)}
       else if(t==='dead'){const u={};for(const i of d.c||[])u[i]=null;chunked(u)}
       else if(t==='kill')set(ref(db,'kills/'+d.t),Date.now());
-      else if(t==='prof')set(ref(db,'profiles/'+d.pid),d);
+      else if(t==='prof'){update(ref(db,'profiles/'+d.pid),d);armSeen()}
       else if(t==='delprof')remove(ref(db,'profiles/'+d.pid));
     }catch(e){}
     return Promise.resolve();
@@ -678,7 +698,10 @@ onValue(ref(db,'kills/'+me.id),s=>{if(s.exists()){remove(s.ref);die()}});
 const pfr=ref(db,'profiles');
 onValue(pfr,s=>{const v=s.val()||{};for(const k of [...profs.keys()])if(!(k in v)&&!(prof&&k===prof.pid))profs.delete(k);for(const k in v)gotProf(v[k]);renderBar()});
 sendProf();
-setInterval(sync,100);
+setInterval(sync,140);
+const seenNow=()=>{if(prof)update(ref(db,'profiles/'+prof.pid),{ls:Date.now()+tOff}).catch(()=>{})};
+setInterval(()=>{if(!document.hidden)seenNow()},60000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)seenNow()});
 </script>
 </body>
 </html>
